@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum SubscriptionStatus {
+  FREE
+  PREMIUM
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum MaritalStatus {
+  NEVER_MARRIED
+  DIVORCED
+  WIDOWED
+  AWAITING_DIVORCE
+}
+
+enum PhotoPrivacy {
+  PUBLIC
+  MATCHES_ONLY
+  HIDDEN
+}
+
+enum ConnectionStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model User {
+  id                 String             @id @default(uuid())
+  email              String?            @unique
+  phone              String             @unique
+  passwordHash       String?
+  role               Role               @default(USER)
+  subscriptionStatus SubscriptionStatus @default(FREE)
+  isVerified         Boolean            @default(false)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  profile            Profile?
+  preferences        Preference?
+  connectionsSent     Connection[]      @relation("Sender")
+  connectionsReceived Connection[]      @relation("Receiver")
+  messages           Message[]
+}
+
+model Profile {
+  id             String        @id @default(uuid())
+  userId         String        @unique
+  user           User          @relation(fields: [userId], references: [id])
+  
+  firstName      String
+  lastName       String
+  dob            DateTime
+  gender         Gender
+  height         Float         // in cm
+  weight         Float?        // in kg
+  bloodGroup     String?
+  maritalStatus  MaritalStatus
+
+  religion       String        @default("Hindu")
+  caste          String        @default("Kayastha")
+  subCaste       String
+
+  education      String
+  occupation     String
+  annualIncome   String
+  
+  city           String
+  state          String
+  country        String
+
+  gotra          String?
+  manglikStatus  String?
+  timeOfBirth    String?
+  placeOfBirth   String?
+
+  photos         String[]      // Array of URLs
+  photoPrivacy   PhotoPrivacy  @default(PUBLIC)
+
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Preference {
+  id                     String   @id @default(uuid())
+  userId                 String   @unique
+  user                   User     @relation(fields: [userId], references: [id])
+  
+  minAge                 Int?
+  maxAge                 Int?
+  minHeight              Float?
+  maxHeight              Float?
+  preferredSubCastes     String[]
+  minIncome              String?
+  preferredMaritalStatus MaritalStatus[]
+
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model Connection {
+  id         String           @id @default(uuid())
+  senderId   String
+  receiverId String
+  status     ConnectionStatus @default(PENDING)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  sender     User             @relation("Sender", fields: [senderId], references: [id])
+  receiver   User             @relation("Receiver", fields: [receiverId], references: [id])
+  messages   Message[]
+
+  @@unique([senderId, receiverId])
+}
+
+model Message {
+  id           String     @id @default(uuid())
+  connectionId String
+  senderId     String
+  content      String
+  isRead       Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+
+  connection   Connection @relation(fields: [connectionId], references: [id])
+  sender       User       @relation(fields: [senderId], references: [id])
+}
